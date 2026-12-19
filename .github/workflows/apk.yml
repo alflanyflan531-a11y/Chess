@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+    'PurpleChess.zip'
       - '.github/workflows/apk.yml'
 permissions:
   contents: write
