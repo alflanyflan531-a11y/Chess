@@ -31,6 +31,11 @@ jobs:
           node make-config.js
           npx cap add android
           npx cap sync android
+      - name: أيقونة التطبيق
+        working-directory: work/purple-chess/mobile
+        run: |
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          cp -r icons/. android/app/src/main/res/
       - name: بناء الـ APK
         working-directory: work/purple-chess/mobile/android
         run: ./gradlew assembleDebug assembleRelease --no-daemon
