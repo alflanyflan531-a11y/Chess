@@ -33,9 +33,29 @@ jobs:
           npx cap sync android
       - name: بناء الـ APK
         working-directory: work/purple-chess/mobile/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug assembleRelease --no-daemon
+      - name: توقيع النسخة الكاملة
+        run: |
+          OUT=work/purple-chess/mobile/android/app/build/outputs/apk
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+          keytool -genkeypair -keystore ks.jks -alias purple -keyalg RSA -keysize 2048 -validity 10000 -storepass purple123 -keypass purple123 -dname "CN=PurpleChess"
+          "$BT/zipalign" -p -f 4 "$OUT/release/app-release-unsigned.apk" aligned.apk
+          "$BT/apksigner" sign --ks ks.jks --ks-pass pass:purple123 --key-pass pass:purple123 --out PurpleChess-signed.apk aligned.apk
+          "$BT/apksigner" verify --verbose PurpleChess-signed.apk
+          cp "$OUT/debug/app-debug.apk" app-debug.apk
+          {
+            echo "حجم الملفات بالبايت (قارنها بالملف اللي نزّلته):"
+            echo "PurpleChess-signed.apk: $(stat -c %s PurpleChess-signed.apk)"
+            echo "app-debug.apk: $(stat -c %s app-debug.apk)"
+            echo "SHA256 signed: $(sha256sum PurpleChess-signed.apk | cut -d' ' -f1)"
+          } > notes.txt
+          cat notes.txt
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-${{ github.run_number }}
           name: Purple Chess APK ${{ github.run_number }}
-          files: work/purple-chess/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          body_path: notes.txt
+          files: |
+            PurpleChess-signed.apk
+            app-debug.apk
